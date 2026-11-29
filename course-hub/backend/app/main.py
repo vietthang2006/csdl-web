@@ -6,8 +6,11 @@ from fastapi import FastAPI, HTTPException, Query, Response, status
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from database import engine
-from schemas import EnrollmentCreate, CapacityUpdate
+from .database import engine
+from .schemas import EnrollmentCreate, CapacityUpdate
+
+from fastapi.middleware.cors import CORSMiddleware
+from backend.app.section_filters import filter_sections
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +18,15 @@ app = FastAPI(
     title="CourseHub API",
     version="0.4.0",
     description="API thuc hanh Buoi 4 - transaction, locking va hieu nang",
+)
+
+# Buoi 5: chi cho phep frontend local goi API qua trinh duyet.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "DELETE", "PATCH"],
+    allow_headers=["Content-Type"],
 )
 
 @app.get("/")
@@ -88,6 +100,7 @@ def get_course(course_code: str) -> dict[str, object]:
 
 @app.get("/sections")
 def list_sections(
+    course_code: str | None = None,
     available_only: bool = False,
 ) -> list[dict[str, object]]:
     sql = """
@@ -101,7 +114,7 @@ def list_sections(
     sql += " ORDER BY class_id"
     with engine.connect() as connection:
         rows = connection.execute(text(sql)).mappings().all()
-    return [dict(row) for row in rows]
+    return filter_sections(rows, course_code=course_code, available_only=available_only) # type: ignore
 
 @app.get("/students/{student_id}/enrollments")
 def list_student_enrollments(student_id: str) -> list[dict[str, object]]:
