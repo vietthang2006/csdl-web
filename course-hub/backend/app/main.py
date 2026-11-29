@@ -10,6 +10,7 @@ from .database import engine
 from .schemas import EnrollmentCreate, CapacityUpdate
 
 from fastapi.middleware.cors import CORSMiddleware
+from backend.app.section_filters import filter_sections
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,7 @@ def get_course(course_code: str) -> dict[str, object]:
 
 @app.get("/sections")
 def list_sections(
+    course_code: str | None = None,
     available_only: bool = False,
 ) -> list[dict[str, object]]:
     sql = """
@@ -112,7 +114,7 @@ def list_sections(
     sql += " ORDER BY class_id"
     with engine.connect() as connection:
         rows = connection.execute(text(sql)).mappings().all()
-    return [dict(row) for row in rows]
+    return filter_sections(rows, course_code=course_code, available_only=available_only) # type: ignore
 
 @app.get("/students/{student_id}/enrollments")
 def list_student_enrollments(student_id: str) -> list[dict[str, object]]:

@@ -90,14 +90,15 @@ export default function App() {
   }
     const keyword = search.trim().toLowerCase();
   const rows = sections.map((section) => ({
-    ...section,
-    course_name: courses.find((course) => course.code === section.course_code)?.name
-      ?? section.course_code,
-    registered: enrollments.some((item) => item.class_section_id === section.class_id),
-  })).filter((row) => (
-    `${row.class_id} ${row.course_code} ${row.course_name}`.toLowerCase().includes(keyword)
-    && (!onlyAvailable || row.remaining > 0)
-  ));
+  ...section,
+  course_name: courses.find((course) =>
+    course.code === section.course_code)?.name ?? section.course_code,
+  registered: enrollments.some((item) =>
+    item.class_section_id === section.class_id),
+})).filter((row) =>
+  `${row.class_id} ${row.course_code} ${row.course_name}`
+    .toLowerCase().includes(keyword)
+);
   const disabled = loading || busy || Boolean(error);
 
   return (
